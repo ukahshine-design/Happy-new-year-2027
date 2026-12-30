@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head><h1>Happy new year 2027</h1>
+<body>
+    <h1><img src="Shine.jpg"
+     alt="My website image"
+     width="full screen"></h1>
+</body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Public Discussion</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 30px 15px;
+  font-family: Arial, sans-serif;
+  background: #f3f5fa;
+  color: #172033;
+}
+
+.container {
+  max-width: 750px;
+  margin: 30px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 5px 25px #0000000c;
+}
+
+h1 {
+  text-align: center;
+  color: #1746a2;
+}
+
+.subtitle {
+  text-align: center;
+  color: #777;
+  margin-bottom: 30px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+button {
+  border: none;
+  padding: 12px 18px;
+  border-radius: 7px;
+  background: #1746a2;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:hover {
+  background: #103579;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.comment {
+  border: 1px solid #e8eaf0;
+  padding: 17px;
+  margin-top: 18px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.person {
+  font-weight: bold;
+  color: #1746a2;
+  margin-bottom: 8px;
+}
+
+.message {
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.date {
+  font-size: 12px;
+  color: #888;
+  margin-top: 10px;
+}
+
+.reply-button {
+  margin-top: 12px;
+  padding: 8px 14px;
+  background: #e9efff;
+  color: #1746a2;
+}
+
+.replies {
+  margin: 15px 0 0 20px;
+  padding-left: 15px;
+  border-left: 3px solid #dbe5ff;
+}
+
+.reply {
+  background: #f5f7fc;
+  padding: 13px;
+  margin-top: 10px;
+  border-radius: 8px;
+}
+
+.reply-form {
+  margin-top: 12px;
+  display: none;
+}
+
+.reply-form.show {
+  display: block;
+}
+
+.status {
+  color: #777;
+  text-align: center;
+  padding: 20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Community Discussion</h1>
+
+<p class="subtitle">
+Share your thoughts and reply to other visitors.
+</p>
+
+<h3>Write a comment</h3>
+
+<form id="commentForm">
+  <input id="name" maxlength="40"
+    placeholder="Enter your name" required>
+
+  <textarea id="message" maxlength="2000"
+    placeholder="Write your comment..." required></textarea>
+
+  <button id="postButton" type="submit">
+    Post Comment
+  </button>
+</form>
+
+<hr style="margin:30px 0;border:0;border-top:1px solid #eee">
+
+<h3>All Comments</h3>
+
+<div id="comments">
+  <p class="status">Loading comments...</p>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+// 1. PUT YOUR FIREBASE CONFIGURATION HERE
+
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.firebasestorage.app",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+
+// 2. CONNECT TO FIREBASE
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const commentsRef = collection(db, "comments");
+
+const commentForm = document.getElementById("commentForm");
+const commentsArea = document.getElementById("comments");
+const postButton = document.getElementById("postButton");
+
+
+// 3. SAFE TEXT DISPLAY
+
+function makeElement(tag, className, value) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = value || "";
+  return element;
+}
+
+function formatDate(timestamp) {
+  if (!timestamp) return "Just now";
+  return timestamp.toDate().toLocaleString();
+}
+
+
+// 4. POST A NEW COMMENT
+
+commentForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("name").value.trim();
+  const message = document.getElementById("message").value.trim();
+
+  if (!name || !message) return;
+
+  postButton.disabled = true;
+  postButton.textContent = "Posting...";
+
+  try {
+    await addDoc(commentsRef, {
+      name,
+      message,
+      createdAt: serverTimestamp()
+    });
+
+    commentForm.reset();
+
+  } catch (error) {
+    alert("Could not post comment. Check your internet and Firebase setup.");
+    console.error(error);
+  }
+
+  postButton.disabled = false;
+  postButton.textContent = "Post Comment";
+});
+
+
+// 5. POST A REPLY
+
+async function postReply(commentId, name, message, button) {
+
+  if (!name.trim() || !message.trim()) {
+    alert("Enter your name and reply.");
+    return;
+  }
+
+  button.disabled = true;
+
+  try {
+    await addDoc(
+      collection(db, "comments", commentId, "replies"),
+      {
+        name: name.trim(),
+        message: message.trim(),
+        createdAt: serverTimestamp()
+      }
+    );
+
+  } catch (error) {
+    alert("Reply failed. Check your connection.");
+    console.error(error);
+  }
+
+  button.disabled = false;
+}
+
+
+// 6. DISPLAY REPLIES IN REAL TIME
+
+function loadReplies(commentId, replyContainer) {
+
+  const repliesRef = collection(
+    db, "comments", commentId, "replies"
+  );
+
+  const replyQuery = query(
+    repliesRef, orderBy("createdAt", "asc")
+  );
+
+  onSnapshot(replyQuery, (snapshot) => {
+
+    replyContainer.replaceChildren();
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+
+      const reply = makeElement("div", "reply", "");
+      reply.append(
+        makeElement("div", "person", data.name),
+        makeElement("div", "message", data.message),
+        makeElement("div", "date", formatDate(data.createdAt))
+      );
+
+      replyContainer.appendChild(reply);
+    });
+
+  }, (error) => {
+    console.error("Reply loading error:", error);
+  });
+}
+
+
+// 7. DISPLAY ALL COMMENTS
+
+const commentsQuery = query(
+  commentsRef,
+  orderBy("createdAt", "desc")
+);
+
+onSnapshot(commentsQuery, (snapshot) => {
+
+  commentsArea.replaceChildren();
+
+  if (snapshot.empty) {
+    commentsArea.appendChild(
+      makeElement("p", "status", "No comments yet. Be the first!")
+    );
+    return;
+  }
+
+  snapshot.forEach((doc) => {
+
+    const data = doc.data();
+    const id = doc.id;
+
+    const card = makeElement("div", "comment", "");
+
+    card.append(
+      makeElement("div", "person", data.name),
+      makeElement("div", "message", data.message),
+      makeElement("div", "date", formatDate(data.createdAt))
+    );
+
+    const replyButton = makeElement(
+      "button", "reply-button", "↳ Reply"
+    );
+
+    replyButton.type = "button";
+
+    const replyForm = makeElement("div", "reply-form", "");
+
+    const replyName = document.createElement("input");
+    replyName.placeholder = "Your name";
+    replyName.maxLength = 40;
+
+    const replyMessage = document.createElement("textarea");
+    replyMessage.placeholder = "Write your reply...";
+    replyMessage.maxLength = 2000;
+
+    const sendButton = makeElement(
+      "button", "", "Send Reply"
+    );
+
+    sendButton.type = "button";
+
+    const replyContainer = makeElement("div", "replies", "");
+
+    replyButton.addEventListener("click", () => {
+      replyForm.classList.toggle("show");
+    });
+
+    sendButton.addEventListener("click", async () => {
+
+      const name = replyName.value;
+      const message = replyMessage.value;
+
+      await postReply(id, name, message, sendButton);
+
+      if (name.trim() && message.trim()) {
+        replyMessage.value = "";
+      }
+
+    });
+
+    replyForm.append(
+      replyName,
+      replyMessage,
+      sendButton
+    );
+
+    card.append(
+      replyButton,
+      replyForm,
+      replyContainer
+    );
+
+    commentsArea.appendChild(card);
+
+    loadReplies(id, replyContainer);
+
+  });
+
+}, (error) => {
+
+  console.error(error);
+
+  commentsArea.textContent =
+    "Unable to load comments. Check your Firebase setup.";
+
+});
+
+</script>
+
+</body>
+</html>
+
+</html>
